@@ -1,0 +1,101 @@
+name: Build Flutter Release
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Android Release
+    runs-on: ubuntu-latest
+
+    env:
+      SIGNATURE_SECRETS: ${{ secrets.SIGNATURE_SECRETS }}
+
+    steps:
+      # Checkout
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Java
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Flutter
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Check Flutter version
+        run: flutter --version
+
+      # Upgrade Dependencies
+      - name: Upgrade Flutter Packages
+        run: |
+          flutter pub upgrade --major-versions
+          flutter pub outdated
+
+      # Build Web
+      - name: Build Web Release
+        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+
+      # Build Android AAB
+      - name: Build Android App Bundle
+        run: flutter build appbundle --release
+
+      # Build Android APK
+      - name: Build Android Release APK
+        run: flutter build apk --release
+
+      # Upload APK and AAB Artifacts
+      - name: Upload Android Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: encryptor-release
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
+
+      # Publish APK to GitHub Release
+      - name: Publish APK to GitHub Release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Android Release
+          body: |
+            ## Android Release
+
+            Automatically built from the latest main branch.
+
+            **Download:** app-release.apk
+          files: |
+            build/app/outputs/flutter-apk/app-release.apk
+          fail_on_unmatched_files: true
+          make_latest: true
+
+      # Deploy to GitHub Pages
+      - name: Deploy to GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build/web
+          publish_branch: gh-pages
