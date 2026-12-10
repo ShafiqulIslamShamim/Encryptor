@@ -1,0 +1,80 @@
+name: Build Flutter release APK
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Android release APK
+    runs-on: ubuntu-latest
+    
+    env:
+      SIGNATURE_SECRETS: ${{ secrets.SIGNATURE_SECRETS }}
+
+    steps:
+      # ---------------------------------------------------------
+      # Checkout
+      # ---------------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # ---------------------------------------------------------
+      # Java
+      # ---------------------------------------------------------
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # ---------------------------------------------------------
+      # Flutter
+      # ---------------------------------------------------------
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Check Flutter version
+        run: flutter --version
+      
+      # ---------------------------------------------------------
+      # Upgrade Flutter Packages to Latest
+      # ---------------------------------------------------------
+      - name: Upgrade Flutter Packages to Latest
+        run: |
+          flutter pub upgrade --major-versions
+          flutter pub outdated
+
+      - name: Build Web Release for GitHub Pages
+        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+
+      - name: Build Android App Bundle
+        run: flutter build appbundle --release
+
+      - name: Upload Android Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: encryptor-release
+          path: build/app/outputs/bundle/release/app-release.aab
+
+      - name: Deploy to GitHub Pages Branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build/web
+          publish_branch: gh-pages
