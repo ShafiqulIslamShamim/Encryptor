@@ -31,7 +31,7 @@ class MainSettingsView extends StatefulWidget {
 }
 
 class _MainSettingsViewState extends State<MainSettingsView> {
-  String appVersion = '1.0';
+  String appVersion = '1.0.2';
 
   bool showNewsDialog = false;
   bool showUpdateDialog = false;

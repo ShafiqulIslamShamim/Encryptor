@@ -22,8 +22,8 @@ Future<void> openUrl(BuildContext context, String urlString) async {
 /// Opens an email client.
 Future<void> openEmail(BuildContext context, String toEmail) async {
   const String appName = 'Encryptor';
-  String versionName = '1.0.1';
-  String versionCode = '2';
+  String versionName = '1.0.2';
+  String versionCode = '3';
 
   try {
     final packageInfo = await PackageInfo.fromPlatform();

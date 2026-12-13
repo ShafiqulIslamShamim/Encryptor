@@ -42,15 +42,15 @@ class UpdateService {
 
   /// Performs an in-app check for updates via Google Play Store (Android) or Apple App Store (iOS).
   static Future<UpdateCheckResult> checkForUpdate() async {
-    String currentVersion = '1.0.1';
-    int currentBuild = 2;
+    String currentVersion = '1.0.2';
+    int currentBuild = 3;
     String packageName = defaultPackageName;
 
     try {
       final packageInfo = await PackageInfo.fromPlatform();
       currentVersion =
-          packageInfo.version.isNotEmpty ? packageInfo.version : '1.0.1';
-      currentBuild = int.tryParse(packageInfo.buildNumber) ?? 2;
+          packageInfo.version.isNotEmpty ? packageInfo.version : '1.0.2';
+      currentBuild = int.tryParse(packageInfo.buildNumber) ?? 3;
       if (packageInfo.packageName.isNotEmpty) {
         packageName = packageInfo.packageName;
       }

@@ -106,7 +106,7 @@ class _CheckUpdateDialogState extends State<CheckUpdateDialog> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Current installed: v${updateResult?.currentVersion ?? '1.0.1'} (Build ${updateResult?.currentBuild ?? 2})',
+                'Current installed: v${updateResult?.currentVersion ?? '1.0.2'} (Build ${updateResult?.currentBuild ?? 3})',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
@@ -267,7 +267,7 @@ class _CheckUpdateDialogState extends State<CheckUpdateDialog> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Installed version: v${updateResult?.currentVersion ?? '1.0.1'} (Build ${updateResult?.currentBuild ?? 2})\nNo newer updates found on ${updateResult?.storeName ?? 'app store'}.',
+                'Installed version: v${updateResult?.currentVersion ?? '1.0.2'} (Build ${updateResult?.currentBuild ?? 3})\nNo newer updates found on ${updateResult?.storeName ?? 'app store'}.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
