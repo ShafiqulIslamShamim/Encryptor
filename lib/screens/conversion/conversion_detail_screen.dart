@@ -50,6 +50,7 @@ class _ConversionDetailScreenState extends State<ConversionDetailScreen> {
   bool _readOnlyResult = false;
   String? _error;
   bool _passwordPromptShown = false;
+  ThemeController? _fallbackThemeController;
 
   /// Incremented for every conversion request so a slow result cannot
   /// overwrite the output of a newer one.
@@ -100,6 +101,7 @@ class _ConversionDetailScreenState extends State<ConversionDetailScreen> {
     _resultController.dispose();
     _inputFocus.dispose();
     _resultFocus.dispose();
+    _fallbackThemeController?.dispose();
     super.dispose();
   }
 
@@ -355,7 +357,8 @@ class _ConversionDetailScreenState extends State<ConversionDetailScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => SettingsScreen(
-          themeController: widget.themeController ?? ThemeController(),
+          themeController: widget.themeController ??
+              (_fallbackThemeController ??= ThemeController()),
         ),
       ),
     );

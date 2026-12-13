@@ -10,42 +10,6 @@ class NumberConverters {
   // be represented exactly in JavaScript, so it breaks web builds.
   static final int _int64Max = 0x7FFFFFFF * 0x100000000 + 0xFFFFFFFF;
 
-  // ---------------- Reverse helpers (Java NumberSystemUtils.fromX) ----------------
-
-  static String fromDecimal(String input) {
-    final value = _parseInt64(input, radix: 10);
-    return value == null ? 'Invalid Decimal' : value.toString();
-  }
-
-  static String fromBinary(String input) {
-    if (input.startsWith('-')) {
-      final magnitude = _parseInt64(input.substring(1), radix: 2);
-      return magnitude == null ? 'Invalid Binary' : '-$magnitude';
-    }
-    final value = _parseInt64(input, radix: 2);
-    return value == null ? 'Invalid Binary' : value.toString();
-  }
-
-  static String fromOctal(String input) {
-    if (input.startsWith('-')) {
-      final magnitude = _parseInt64(input.substring(1), radix: 8);
-      return magnitude == null ? 'Invalid Octal' : '-$magnitude';
-    }
-    final value = _parseInt64(input, radix: 8);
-    return value == null ? 'Invalid Octal' : value.toString();
-  }
-
-  static String fromHex(String input) {
-    var text = input.trim();
-    final isNegative = text.startsWith('-');
-    if (isNegative) text = text.substring(1);
-    if (text.startsWith('0x') || text.startsWith('0X')) {
-      text = text.substring(2);
-    }
-    final value = _parseInt64(text, radix: 16);
-    return value == null ? 'Invalid Hex' : '${isNegative ? '-' : ''}$value';
-  }
-
   // ---------------- Forward conversions (Java ConversionManager 16-20) ----------------
 
   /// Formats the four-line result exactly like `setCopyableResults`.

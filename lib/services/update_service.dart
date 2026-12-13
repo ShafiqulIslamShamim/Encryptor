@@ -36,7 +36,7 @@ class UpdateCheckResult {
 }
 
 class UpdateService {
-  static const String defaultPackageName = 'com.shamim.landmeasurement';
+  static const String defaultPackageName = 'com.shamim.encryptor';
   static const String unexpectedError =
       'Something went wrong while checking for updates. Please try again later.';
 

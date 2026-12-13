@@ -1,13 +1,18 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'converters/crypto_converters.dart';
+
 /// Port of the Android `PasswordManager`.
 ///
 /// The original stores the password / private key inside Android
-/// `EncryptedSharedPreferences` ("PrivatePrefs"). To stay cross-platform
-/// (Android, iOS and Web) this port uses `SharedPreferences` with the same
-/// logical keys. All user-facing strings and validation rules are kept intact.
+/// `EncryptedSharedPreferences` ("PrivatePrefs"). This port uses
+/// `flutter_secure_storage` (Android Keystore / iOS Keychain) so the secret is
+/// never kept in plain `SharedPreferences`. Values written by an older version
+/// are migrated on [init]. All user-facing strings and validation rules stay
+/// identical to the Java implementation.
 class PasswordManager {
   PasswordManager._();
 
@@ -15,54 +20,68 @@ class PasswordManager {
   static const String passwordKey = 'password_key';
   static const String privateKeyKey = 'private_key';
 
-  /// Bumped whenever the password or private key changes so open screens can
-  /// refresh their state (the Java version calls `eventHandler.setupPreferences`).
-  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
+  static final FlutterSecureStorage _storage = FlutterSecureStorage();
 
-  static SharedPreferences? _prefs;
+  static Future<String?> _read(String key) async {
+    try {
+      return await _storage.read(key: key);
+    } catch (_) {
+      return null;
+    }
+  }
 
-  static Future<SharedPreferences> get _store async {
-    _prefs ??= await SharedPreferences.getInstance();
-    return _prefs!;
+  static Future<void> _write(String key, String value) async {
+    await _storage.write(key: key, value: value);
+    // A changed secret invalidates the cached PBKDF2 key.
+    CryptoConverters.clearCache();
   }
 
   /// Mirrors `PasswordManager.init(context)`.
+  ///
+  /// Also handles the one-time migration from the old, unencrypted storage.
   static Future<void> init() async {
-    await _store;
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in [passwordKey, privateKeyKey]) {
+      final legacyValue = prefs.getString(key);
+      if (legacyValue == null) continue;
+      try {
+        await _storage.write(key: key, value: legacyValue);
+        await prefs.remove(key);
+      } catch (_) {
+        // Keep the old value if secure storage is unavailable (e.g. web).
+      }
+    }
   }
 
   static Future<bool> isPasswordSet() async {
-    return (await _store).containsKey(passwordKey);
+    return (await _read(passwordKey)) != null;
   }
 
   static Future<bool> isPrivateKeySet() async {
-    return (await _store).containsKey(privateKeyKey);
+    return (await _read(privateKeyKey)) != null;
   }
 
   static Future<String> getPrivateKey() async {
-    return (await _store).getString(privateKeyKey) ?? '';
+    return await _read(privateKeyKey) ?? '';
   }
 
   static Future<String> getPassword() async {
-    return (await _store).getString(passwordKey) ?? '';
+    return await _read(passwordKey) ?? '';
   }
 
   static Future<void> setPassword(String password) async {
-    await (await _store).setString(passwordKey, password);
-    changes.value++;
+    await _write(passwordKey, password);
   }
 
   static Future<void> setPrivateKey(String key) async {
-    await (await _store).setString(privateKeyKey, key);
-    changes.value++;
+    await _write(privateKeyKey, key);
   }
 
   /// Mirrors the "Reset" action in `showPasswordPrompt`.
   static Future<void> resetAll() async {
-    final prefs = await _store;
-    await prefs.remove(passwordKey);
-    await prefs.remove(privateKeyKey);
-    changes.value++;
+    await _storage.delete(key: passwordKey);
+    await _storage.delete(key: privateKeyKey);
+    CryptoConverters.clearCache();
   }
 
   /// Port of `showSetPasswordDialog`.
@@ -101,13 +120,7 @@ class PasswordManager {
               ),
               actions: [
                 TextButton(
-                  onPressed: () {
-                    if (controller.text.trim().isEmpty) {
-                      setState(() => error = "You can't leave it empty");
-                      return;
-                    }
-                    Navigator.of(dialogContext).pop();
-                  },
+                  onPressed: () => Navigator.of(dialogContext).pop(),
                   child: const Text('Cancel'),
                 ),
                 FilledButton(
@@ -177,10 +190,34 @@ class PasswordManager {
                 ),
                 TextButton(
                   onPressed: () async {
+                    final confirm = await showDialog<bool>(
+                      context: dialogContext,
+                      builder: (confirmContext) => AlertDialog(
+                        title: const Text('Reset password?'),
+                        content: const Text(
+                          'This permanently deletes the password and private '
+                          'key. Previously encrypted text can no longer be '
+                          'decrypted.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.of(confirmContext).pop(false),
+                            child: const Text('Cancel'),
+                          ),
+                          FilledButton(
+                            onPressed: () =>
+                                Navigator.of(confirmContext).pop(true),
+                            child: const Text('Reset'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirm != true) return;
                     await resetAll();
-                    if (context.mounted) {
+                    if (dialogContext.mounted) {
                       Navigator.of(dialogContext).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      ScaffoldMessenger.of(dialogContext).showSnackBar(
                         const SnackBar(
                           content: Text('Password and private key reset'),
                         ),
@@ -244,13 +281,7 @@ class PasswordManager {
               ),
               actions: [
                 TextButton(
-                  onPressed: () {
-                    if (controller.text.trim().isEmpty) {
-                      setState(() => error = "You can't leave it empty");
-                      return;
-                    }
-                    Navigator.of(dialogContext).pop();
-                  },
+                  onPressed: () => Navigator.of(dialogContext).pop(),
                   child: const Text('Cancel'),
                 ),
                 TextButton(

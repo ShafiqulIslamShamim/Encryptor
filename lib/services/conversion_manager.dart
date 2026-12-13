@@ -250,8 +250,21 @@ class ConversionManager {
           return const ConversionResult();
       }
     } catch (e) {
-      return ConversionResult(error: e.toString());
+      return ConversionResult(error: _friendlyError(e));
     }
+  }
+
+  /// Shows the useful part of a parsing error without the Dart exception type
+  /// or internal `source: ... at offset ...` details.
+  static String _friendlyError(Object error) {
+    if (error is FormatException) {
+      final message = error.message.trim();
+      if (message.isEmpty) return 'Invalid input for this conversion';
+      final summary = message.split(',').first.trim();
+      return summary.isEmpty ? 'Invalid input for this conversion' : summary;
+    }
+    if (error is ArgumentError) return 'Unsupported value for this conversion';
+    return 'Could not convert this input';
   }
 
   // ---------------- case helpers ----------------

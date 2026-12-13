@@ -38,6 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late List<ConversionCategory> _categories;
   String _selectedValue = PreferenceKeys.defaultConverterValue;
   DateTime? _lastBackPress;
+  ThemeController? _fallbackThemeController;
 
   /// Whether the toolbar (title + reset/settings actions) is currently
   /// shown. It hides while the user scrolls down the category list and
@@ -68,11 +69,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _fallbackThemeController?.dispose();
     super.dispose();
   }
 
   /// Mirrors `ConversionAdapter.filter`: matches title, subtitle or category
-  /// name (case-insensitive) and forces every matching category to expand.
+  /// name (case-insensitive). A new search expands all matching categories;
+  /// after that the user can collapse them again with a tap.
   List<ConversionCategory> _filteredCategories(String rawQuery) {
     final query = rawQuery.trim().toLowerCase();
     if (query.isEmpty) return _categories;
@@ -90,7 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
             description: category.description,
             icon: category.icon,
             items: matchingItems,
-            isExpanded: true,
+            isExpanded: category.isExpanded,
           );
         })
         .where((category) => category.items.isNotEmpty)
@@ -133,7 +136,8 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => SettingsScreen(
-          themeController: widget.themeController ?? ThemeController(),
+          themeController: widget.themeController ??
+              (_fallbackThemeController ??= ThemeController()),
         ),
       ),
     );
@@ -266,7 +270,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   controller: _searchController,
                   // Typing may shrink the list to a non-scrollable one with
                   // no way to scroll back up, so bring the toolbar back.
-                  onChanged: (_) => setState(() => _toolbarVisible = true),
+                  onChanged: (_) => setState(() {
+                    _toolbarVisible = true;
+                    for (final category in _categories) {
+                      category.isExpanded = true;
+                    }
+                  }),
                   textInputAction: TextInputAction.search,
                   maxLines: 1,
                   style: const TextStyle(fontSize: 15),

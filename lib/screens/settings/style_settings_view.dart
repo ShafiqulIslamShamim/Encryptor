@@ -115,20 +115,25 @@ class StyleSettingsView extends StatelessWidget {
                       left: 16,
                       right: 16,
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        for (final palette in _palettes)
-                          _PaletteOption(
-                            name: palette.name,
-                            label: palette.label,
-                            colors: palette.colors,
-                            selectedPalette: selectedColor,
-                            onTap: () {
-                              themeController.updateThemeColor(palette.name);
-                            },
-                          ),
-                      ],
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final (index, palette) in _palettes.indexed) ...[
+                            if (index > 0) const SizedBox(width: 14),
+                            _PaletteOption(
+                              name: palette.name,
+                              label: palette.label,
+                              colors: palette.colors,
+                              selectedPalette: selectedColor,
+                              onTap: () {
+                                themeController.updateThemeColor(palette.name);
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ],

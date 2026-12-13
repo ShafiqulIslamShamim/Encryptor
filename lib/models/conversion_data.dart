@@ -344,14 +344,4 @@ class ConversionData {
       ),
     ];
   }
-
-  /// Returns the first item matching [entryValue], or null.
-  static ConversionItem? findItem(String entryValue) {
-    for (final category in getCategories()) {
-      for (final item in category.items) {
-        if (item.entryValue == entryValue) return item;
-      }
-    }
-    return null;
-  }
 }

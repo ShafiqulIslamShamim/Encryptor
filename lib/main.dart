@@ -1,4 +1,4 @@
-import 'dart:ui' as ui;
+import 'dart:ui';
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -21,7 +21,25 @@ ThemeController? _rootThemeController;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await _initFirebase();
+  // Firebase must be initialized before any analytics/crashlytics call.
+  // A missing/invalid config must never block app startup, and Crashlytics
+  // has no web implementation — only wire its handlers on mobile.
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    if (!kIsWeb) {
+      // Forward Flutter framework errors to Crashlytics as fatal crashes.
+      FlutterError.onError =
+          FirebaseCrashlytics.instance.recordFlutterFatalError;
+
+      // Forward asynchronous errors that escape the Flutter framework.
+      PlatformDispatcher.instance.onError = (error, stack) {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+        return true;
+      };
+    }
+  } catch (_) {}
 
   // A shortcut tapped while the app is already running arrives here instead
   // of through the initial `getShortcutTarget` call.
@@ -40,29 +58,6 @@ Future<void> main() async {
   });
 
   runApp(const EncryptorApp());
-}
-
-/// Initializes Firebase before the first frame.
-///
-/// `Firebase.initializeApp` is required before any Dart Firebase API
-/// (Analytics / Crashlytics) can be used — without it they throw
-/// a `core/no-app` error. Analytics starts collecting its automatic events
-/// as soon as the default app exists. Failures are swallowed so a
-/// missing/invalid Firebase config on a platform can never block
-/// app startup; the app simply runs without Firebase.
-Future<void> _initFirebase() async {
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    if (kIsWeb) return; // Crashlytics error handlers are mobile-only.
-    final crashlytics = FirebaseCrashlytics.instance;
-    FlutterError.onError = crashlytics.recordFlutterFatalError;
-    ui.PlatformDispatcher.instance.onError = (error, stackTrace) {
-      crashlytics.recordError(error, stackTrace, fatal: true);
-      return true;
-    };
-  } catch (_) {}
 }
 
 class EncryptorApp extends StatefulWidget {

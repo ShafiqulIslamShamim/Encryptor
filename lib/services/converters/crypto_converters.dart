@@ -81,6 +81,14 @@ class CryptoConverters {
   static Uint8List? _cachedSalt;
   static String? _cachedPassword;
 
+  /// Drops the cached key/password after a key rotation or reset so a stale
+  /// secret can never be reused (and does not linger in memory).
+  static void clearCache() {
+    _cachedKey = null;
+    _cachedSalt = null;
+    _cachedPassword = null;
+  }
+
   /// Java `SecureCrypto.getSecretKey`: PBKDF2-HMAC-SHA256, 1000 iterations,
   /// 256-bit key. The cache also checks the password: the Android version only
   /// compared the salt, which could return the old key after a key rotation.

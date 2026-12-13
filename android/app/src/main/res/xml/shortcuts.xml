@@ -4,7 +4,7 @@
     <shortcut
         android:shortcutId="open_main"
         android:enabled="true"
-        android:icon="@drawable/ic_shortcut_settings"
+        android:icon="@drawable/ic_shortcut_main"
         android:shortcutShortLabel="@string/shortcut_main_short"
         android:shortcutLongLabel="@string/shortcut_main_long">
         <intent
@@ -19,7 +19,7 @@
     <shortcut
         android:shortcutId="open_settings"
         android:enabled="true"
-        android:icon="@drawable/ic_shortcut_main"
+        android:icon="@drawable/ic_shortcut_settings"
         android:shortcutShortLabel="@string/shortcut_settings_short"
         android:shortcutLongLabel="@string/shortcut_settings_long">
         <intent

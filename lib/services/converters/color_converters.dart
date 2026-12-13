@@ -28,19 +28,6 @@ class ColorConverters {
     return '#${(value & 0xFFFFFFFF).toRadixString(16).padLeft(8, '0')}';
   }
 
-  /// Java `ColorConverterTextStrings.b`.
-  ///
-  /// `#RRGGBB` to `0xAARRGGBB`. Keeps the original regex precedence quirk:
-  /// only 6-digit `#RRGGBB` is accepted.
-  static String? rgbHexTo0xArgb(String input) {
-    if (input.isEmpty) return null;
-    var text = normalizeHex(input);
-    if (!RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(text)) return null;
-    final color = parseColor(text);
-    if (color == null) return null;
-    return '0x${(color & 0xFFFFFFFF).toRadixString(16).padLeft(8, '0')}';
-  }
-
   /// Java `ColorConverterTextStrings.d`.
   ///
   /// `#RRGGBB` / `#AARRGGBB` to smali-style hex: `-0x...` when alpha >= 128,

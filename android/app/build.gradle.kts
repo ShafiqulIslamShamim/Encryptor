@@ -10,6 +10,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+apply(plugin = "com.google.firebase.crashlytics")
+
 val logger = project.logger
 var secrets: Map<String, Any?>? = null
 
