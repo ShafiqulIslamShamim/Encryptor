@@ -1,15 +1,3 @@
-// Required by firebase_crashlytics: without this plugin native crashes are
-// neither symbolicated nor uploaded to the Firebase console.
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-        classpath("com.google.firebase:firebase-crashlytics-gradle:2.9.9")
-    }
-}
-
 allprojects {
     repositories {
         google()

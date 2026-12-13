@@ -21,8 +21,11 @@ plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
     id("com.android.application") version "9.3.1" apply false
     // START: FlutterFire Configuration
-    id("com.google.gms.google-services") version("4.3.15") apply false
+    id("com.google.gms.google-services") version("4.6.0") apply false
     // END: FlutterFire Configuration
+    // Crashlytics v3 is required for Gradle 9 / AGP 8.1+ (v2 uses
+    // groovy.util.XmlSlurper, which is no longer on Gradle's classpath).
+    id("com.google.firebase.crashlytics") version "3.0.8" apply false
     id("org.jetbrains.kotlin.android") version "2.4.20" apply false
 }
 
